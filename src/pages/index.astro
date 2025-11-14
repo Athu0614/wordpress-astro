@@ -1,0 +1,42 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/nav.css";
+import "../styles/home.css";
+---
+
+<BaseLayout title="Home - athulcodes">
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Welcome to <span>athulcodes</span></h1>
+      <p>
+        Explore in-depth <strong>Analytics</strong> insights and discover
+        our latest <strong>Publications</strong> powered by WordPress + Astro.
+      </p>
+      <div class="hero-buttons">
+        <a href="/analytics" class="btn-primary">View Analytics</a>
+        <a href="/publications" class="btn-secondary">Explore Publications</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="features">
+    <h2>What We Offer</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <img src="/chart.svg" alt="Analytics" />
+        <h3>Data-Driven Analytics</h3>
+        <p>Understand trends and insights with our detailed reports and case studies.</p>
+      </div>
+      <div class="feature-card">
+        <img src="/book.svg" alt="Publications" />
+        <h3>Research Publications</h3>
+        <p>Stay informed with up-to-date research, papers, and regional project insights.</p>
+      </div>
+      <div class="feature-card">
+        <img src="/rocket.svg" alt="Fast Performance" />
+        <h3>Lightning Fast Performance</h3>
+        <p>Powered by Astro’s static build and WordPress as a CMS backend.</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

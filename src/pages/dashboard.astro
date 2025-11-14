@@ -1,0 +1,117 @@
+---
+import "../styles/dashboard.css";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/nav.css";
+
+// 1. Load environment variable for your WordPress site
+const WP_BASE = import.meta.env.PUBLIC_WP_BASE_URL;
+
+// 2. Define WordPress REST API endpoints
+const ANALYTICS_API = `${WP_BASE}/wp-json/wp/v2/analytics?per_page=100`;
+const PUBLICATION_API = `${WP_BASE}/wp-json/wp/v2/publication?per_page=100`;
+
+// 3. Simple reusable fetch function
+async function fetchData(url) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Fetch failed: ${response.status}`);
+    return await response.json();
+  } catch (err) {
+    console.error("Fetch error:", err);
+    return [];
+  }
+}
+
+// 4. Fetch both post types at build time
+const analytics = await fetchData(ANALYTICS_API);
+const publications = await fetchData(PUBLICATION_API);
+---
+<BaseLayout>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>WordPress Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>WordPress Dashboard</h1>
+
+      <div class="filter-container">
+        <label for="filter">Filter by:</label>
+        <select id="filter" class="filter-select">
+          <option value="analytics">Analytics</option>
+          <option value="publication">Publications</option>
+        </select>
+      </div>
+
+      <div id="table-container" class="card"></div>
+    </div>
+
+    <!-- Pass fetched data to the client as JSON -->
+    <script id="wp-data" type="application/json" set:html={JSON.stringify({ analytics, publications })}></script>
+
+    <!-- Client-side script for dynamic table rendering -->
+    <script>
+      // Get WordPress data embedded from the server
+      const rawData = document.getElementById("wp-data").textContent;
+      const { analytics, publications } = JSON.parse(rawData);
+
+      const container = document.getElementById("table-container");
+      const filter = document.getElementById("filter");
+
+      // Decode HTML entities (like &amp; → &)
+      function decodeHTML(str) {
+        const temp = document.createElement("textarea");
+        temp.innerHTML = str || "";
+        return temp.value;
+      }
+
+      // Render a simple table from a list of posts
+      function renderTable(items, title) {
+        if (!items || !items.length) {
+          container.innerHTML = `<div class="empty">No ${title.toLowerCase()} posts found.</div>`;
+          return;
+        }
+
+        const rows = items
+          .map(
+            (item) => `
+              <tr>
+                <td>${item.id}</td>
+                <td>
+                  <a href="${item.link}" target="_blank">
+                    ${decodeHTML(item.title.rendered)}
+                  </a>
+                </td>
+                <td>${item.date ? item.date.slice(0, 10) : "-"}</td>
+              </tr>`
+          )
+          .join("");
+
+        container.innerHTML = `
+          <h2>${title} (${items.length})</h2>
+          <div style="overflow:auto;">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Title</th><th>Date</th></tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
+      }
+
+      // Default: show analytics
+      renderTable(analytics, "Analytics");
+
+      // Change view on dropdown select
+      filter.addEventListener("change", (e) => {
+        const type = e.target.value;
+        if (type === "analytics") renderTable(analytics, "Analytics");
+        else renderTable(publications, "Publications");
+      });
+    </script>
+  </body>
+</html>
+</BaseLayout>

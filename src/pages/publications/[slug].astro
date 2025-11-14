@@ -1,0 +1,50 @@
+---
+import "../../styles/cards.css";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+// Generate static paths for each publication
+export async function getStaticPaths() {
+  const res = await fetch('http://my-first-site.local/wp-json/wp/v2/publication?_fields=slug');
+  const publications = await res.json();
+
+  return publications.map((pub) => ({
+    params: { slug: pub.slug },
+  }));
+}
+
+// Get the slug from the URL
+const { slug } = Astro.params;
+
+// Fetch data for the selected publication
+const res = await fetch(`http://my-first-site.local/wp-json/wp/v2/publication?slug=${slug}&_embed`);
+const publication = (await res.json())[0];
+---
+<BaseLayout>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>{publication.title.rendered}</title>
+  </head>
+  <body>
+    <main class="detail-page">
+      <a href="/publications" class="back-link">← Back to Publications</a>
+
+      <div class="detail-card">
+        {publication._embedded?.['wp:featuredmedia']?.[0]?.source_url && (
+          <img src={publication._embedded['wp:featuredmedia'][0].source_url} alt={publication.title.rendered} class="detail-image"/>
+        )}
+
+        <h1 class="detail-title">{publication.title.rendered}</h1>
+
+        {publication.acf?.publication_text && (
+          <p class="acf-field">
+            <strong>Publication Type:</strong> {publication.acf.publication_text}
+          </p>
+        )}
+
+        <div class="detail-content" set:html={publication.content.rendered}></div>
+      </div>
+    </main>
+  </body>
+</html>
+</BaseLayout>

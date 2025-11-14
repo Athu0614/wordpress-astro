@@ -1,0 +1,76 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/cards.css";
+
+// Fetch publications data from WordPress REST API
+const response = await fetch('http://my-first-site.local/wp-json/wp/v2/publication?_embed');
+const publications = await response.json();
+
+// Extract unique ACF field values for filtering
+const acfValues = Array.from(
+  new Set(publications.map((p) => p.acf?.publication_text).filter(Boolean))
+);
+---
+<BaseLayout>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Publications</title>
+  </head>
+
+  <body>
+    <h1>Publications</h1>
+
+    <div class="page-layout">
+      <!-- Filter Sidebar -->
+      <aside class="filter-section">
+        <h3>Filter</h3>
+        <select id="filterSelect">
+          <option value="">All</option>
+          {acfValues.map((val) => (
+            <option value={val}>{val}</option>
+          ))}
+        </select>
+      </aside>
+
+      <!-- Publications Grid -->
+      <div class="grid" id="publicationList">
+        {publications.map((pub) => {
+          const image = pub._embedded?.['wp:featuredmedia']?.[0]?.source_url;
+          const acfText = pub.acf?.publication_text;
+          return (
+            <div class="card" data-type={acfText}>
+              {image ? (
+                <img src={image} alt={pub.title.rendered} />
+              ) : (
+                <div class="no-image">No image</div>
+              )}
+
+              <div class="card-content">
+                <h2>{pub.title.rendered}</h2>
+                {acfText && <p class="acf-field">{acfText}</p>}
+                <a href={`/publications/${pub.slug}`} class="read-more">Read More</a>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+
+    <!-- Fast Client-Side Filter Logic -->
+    <script>
+      const filter = document.getElementById('filterSelect');
+      const cards = document.querySelectorAll('.card');
+
+      filter.addEventListener('change', () => {
+        const selected = filter.value.toLowerCase();
+        cards.forEach((card) => {
+          const type = (card.dataset.type || '').toLowerCase();
+          card.style.display = !selected || type === selected ? 'block' : 'none';
+        });
+      });
+    </script>
+  </body>
+</html>
+</Baselayout>

@@ -1,0 +1,104 @@
+---
+import "../../styles/cards.css";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+// 🔹 Generate all analytics slugs for static pages
+export async function getStaticPaths() {
+  const GRAPHQL_URL = "http://my-first-site.local/graphql";
+
+  const query = `
+    query GetAnalyticsSlugs {
+      analytics {
+        nodes {
+          slug
+        }
+      }
+    }
+  `;
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query }),
+  });
+
+  const data = await res.json();
+  const analytics = data.data.analytics?.nodes || [];
+
+  return analytics.map((item) => ({
+    params: { slug: item.slug },
+  }));
+}
+
+// 🔹 Fetch individual analytics post by slug
+const { slug } = Astro.params;
+const GRAPHQL_URL = "http://my-first-site.local/graphql";
+
+const query = `
+  query GetAnalyticBySlug($slug: ID!) {
+    analytic(id: $slug, idType: SLUG) {
+      title
+      content
+      date
+      featuredImage {
+        node {
+          sourceUrl
+          altText
+        }
+      }
+      topics {
+        nodes {
+          name
+          slug
+        }
+      }
+    }
+  }
+`;
+
+const res = await fetch(GRAPHQL_URL, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ query, variables: { slug } }),
+});
+
+const data = await res.json();
+const analytic = data.data?.analytic || null;
+---
+<BaseLayout>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>{analytic?.title || "Analytics Detail"}</title>
+  </head>
+  <body>
+    <main class="detail-page">
+      <a href="/analytics" class="back-link">← Back to Analytics</a>
+
+      {analytic ? (
+        <div class="detail-card">
+          {analytic.featuredImage?.node?.sourceUrl && (
+            <img
+              src={analytic.featuredImage.node.sourceUrl}
+              alt={analytic.featuredImage.node.altText || analytic.title}
+              class="detail-image"
+            />
+          )}
+
+          <h1 class="detail-title">{analytic.title}</h1>
+
+          {analytic.topics?.nodes?.length > 0 && (
+            <p class="acf-field">
+              <strong>Category:</strong> {analytic.topics.nodes.map((t) => t.name).join(", ")}
+            </p>
+          )}
+
+          <div class="detail-content" set:html={analytic.content}></div>
+        </div>
+      ) : (
+        <p>Analytics post not found.</p>
+      )}
+    </main>
+  </body>
+</html>
+</BaseLayout>

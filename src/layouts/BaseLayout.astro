@@ -1,0 +1,72 @@
+---
+// src/layouts/BaseLayout.astro
+import { navLinks } from "../data/nav.js";
+import "../styles/nav.css";
+
+const { title = "My Site" } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <link rel="icon" href="/favicon.ico" />
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">My Astro WP</a>
+
+        <nav class="main-nav" aria-label="Main navigation">
+          <ul class="nav-list">
+            {navLinks.map((link) => (
+              <li>
+                <a class="nav-link" href={link.href}>{link.title}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <!-- mobile hamburger -->
+        <button class="nav-toggle" aria-label="Toggle menu" type="button">
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <slot /> <!-- page content goes here -->
+    </main>
+
+    <script>
+      // Mobile menu toggle + active link highlighting
+      (function () {
+        const toggle = document.querySelector(".nav-toggle");
+        const nav = document.querySelector(".main-nav");
+        const links = document.querySelectorAll(".nav-link");
+
+        // Toggle mobile menu
+        toggle?.addEventListener("click", () => {
+          nav?.classList.toggle("open");
+          toggle.classList.toggle("open");
+        });
+
+        // Highlight active link by comparing pathname
+        const path = location.pathname.replace(/\/$/, "") || "/";
+        links.forEach((a) => {
+          const href = a.getAttribute("href").replace(/\/$/, "") || "/";
+          if (href === path) {
+            a.classList.add("active");
+          } else {
+            a.classList.remove("active");
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

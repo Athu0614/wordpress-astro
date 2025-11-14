@@ -1,0 +1,127 @@
+---
+import "../styles/cards.css";
+import BaseLayout from "../layouts/BaseLayout.astro";
+// ✅ WordPress GraphQL endpoint
+const GRAPHQL_URL = "http://my-first-site.local/graphql";
+
+// ✅ GraphQL query to get all analytics posts
+const query = `
+  query GetAnalytics {
+    analytics {
+      nodes {
+        title
+        slug
+        date
+        content
+        featuredImage {
+          node {
+            sourceUrl
+            altText
+          }
+        }
+        topics {
+          nodes {
+            name
+          }
+        }
+      }
+    }
+  }
+`;
+
+// ✅ Fetch analytics data from WordPress
+const response = await fetch(GRAPHQL_URL, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ query }),
+});
+
+const result = await response.json();
+const analytics = result?.data?.analytics?.nodes || [];
+
+// ✅ Get all unique topic names for the dropdown filter
+const topicList = [
+  ...new Set(
+    analytics.flatMap((item) =>
+      item.topics?.nodes?.map((topic) => topic.name) || []
+    )
+  ),
+];
+---
+<BaseLayout>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Analytics</title>
+  </head>
+
+  <body>
+    <h1>Analytics</h1>
+
+    <div class="page-layout">
+      <!-- 🧩 Filter Sidebar -->
+      <aside class="filter-section">
+        <h3>Filter by Topic</h3>
+        <select id="filterSelect">
+          <option value="">All</option>
+          {topicList.map((topic) => (
+            <option value={topic}>{topic}</option>
+          ))}
+        </select>
+      </aside>
+
+      <!-- 🧱 Analytics Cards Grid -->
+      <div class="grid" id="analyticsList">
+        {analytics.map((item) => (
+          <div
+            class="card"
+            data-topic={item.topics?.nodes?.map((t) => t.name).join(", ") || ""}
+          >
+            {item.featuredImage?.node?.sourceUrl ? (
+              <img
+                src={item.featuredImage.node.sourceUrl}
+                alt={item.featuredImage.node.altText || item.title}
+              />
+            ) : (
+              <div class="no-image">No Image</div>
+            )}
+
+            <div class="card-content">
+              <h2>{item.title}</h2>
+
+              {item.topics?.nodes?.length > 0 && (
+                <p class="acf-field">
+                  {item.topics.nodes.map((t) => t.name).join(", ")}
+                </p>
+              )}
+
+              <a href={`/analytics/${item.slug}`} class="read-more">
+                Read More
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- 🧠 Simple JavaScript for Filter Function -->
+    <script>
+      const filterSelect = document.getElementById("filterSelect");
+      const cards = document.querySelectorAll(".card");
+
+      filterSelect.addEventListener("change", (e) => {
+        const selectedTopic = e.target.value.toLowerCase();
+
+        cards.forEach((card) => {
+          const cardTopics = card.getAttribute("data-topic").toLowerCase();
+          card.style.display =
+            !selectedTopic || cardTopics.includes(selectedTopic)
+              ? "block"
+              : "none";
+        });
+      });
+    </script>
+  </body>
+</html>
+</Baselayout>
